@@ -1,5 +1,9 @@
 # Modern Migration Accelerator for Databricks
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+![Status: 0.1.0 MVP](https://img.shields.io/badge/status-0.1.0%20MVP-orange.svg)
+
 ![Modern Migration Accelerator for Databricks](docs/assets/modern_migration_accelerator_cover.png)
 
 Plug-and-play migration assessment accelerator for Databricks modernization.
@@ -11,6 +15,46 @@ The solution parses legacy metadata, normalizes assets, builds a dependency grap
 This open-source project accelerates migration assessment and planning. It answers: what exists, how assets depend on each other, what is risky, what should be reviewed first and what Databricks target pattern is recommended.
 
 It helps the migration execution team, but it is not a data movement engine, automatic ADF/Synapse code converter or production ingestion framework. After assessment, the customer implements the chosen target patterns with Databricks jobs, Lakeflow, connectors, external tables, federation, notebooks or customer-standard engineering delivery.
+
+## Who it is for
+
+- Data platform and migration teams planning a move from Azure Data Factory, Synapse (dedicated and serverless), SQL Server, notebooks and SQL scripts to Databricks.
+- Consultants and partners who need a repeatable assessment backbone they can deploy into a customer workspace with only configuration changes.
+- Architects who want a dependency graph, risk register and target-pattern blueprint as governed Delta tables instead of spreadsheets.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    A[Legacy metadata exports\nADF, Synapse, SQL Server,\nnotebooks, SQL, Lakebridge] --> B[Unity Catalog volume\nmetadata landing]
+    B --> C[Databricks Asset Bundle\nserverless jobs]
+    C --> D[Delta outputs\nbronze / silver / gold / control]
+    D --> E[Assessment review\npriority, risks, blueprint, DQ]
+    D --> F[Neo4j AuraDB\nimpact graph - optional]
+    D --> G[Semantic corpus\nVector Search + RAG - optional]
+```
+
+The assessment backbone is pure Python plus Spark running as Databricks serverless jobs; Delta tables are the source of truth. Neo4j, Vector Search, RAG and MLflow are optional layers built on the same outputs. See [`docs/06_REPOSITORY_ARCHITECTURE.md`](docs/06_REPOSITORY_ARCHITECTURE.md) for the layer diagram and resource map.
+
+## Try it locally (no cloud account needed)
+
+```bash
+git clone https://github.com/Rafavermar/Modern-Migration-Acelerator-Databricks.git
+cd Modern-Migration-Acelerator-Databricks
+cp .env.example .env
+bash scripts/setup_dev_env.sh      # or scripts/setup_dev_env.ps1 on Windows
+bash scripts/local_smoke_test.sh   # or scripts/local_smoke_test.ps1
+```
+
+The smoke test compiles the package, runs the unit tests and parses the bundled sample estate in `samples/legacy_metadata/`, printing counts of parsed documents, assets, dependencies, risks, blueprint rows and graph edges. It does not call Databricks. End-to-end runs need a Databricks workspace with Unity Catalog (see [Full Databricks trial timing](#full-databricks-trial-timing)).
+
+## Project status
+
+Version `0.1.0` (MVP). See [`CHANGELOG.md`](CHANGELOG.md).
+
+- Implemented: Databricks bundle with assessment, target demo and semantic prep jobs; sample estate; local SQL Server fixture; Neo4j publish and verify scripts; Vector Search index creation and query; retrieval-first RAG with optional Foundation Model answers and MLflow logging; starter RAG evaluation set.
+- Not included: production data movement, automatic code conversion, Model Serving or assistant endpoints, CI/CD pipelines (customer-specific by design).
+- Expect to extend: extractors for customer-specific ADF, Synapse, SQL Server and notebook patterns, and scoring weights or migration wave rules.
 
 ## Fast start
 
@@ -76,7 +120,7 @@ Full solution technologies:
 - Databricks Vector Search.
 - RAG/search over legacy artifacts and generated blueprints.
 - MLflow Tracking and starter tracing for retrieval and generated answers.
-- Databricks Model Serving.
+- Databricks Model Serving (planned; not implemented yet).
 - Enterprise CI/CD integration through the customer standard toolchain.
 
 The first deploy validates the Databricks assessment backbone. Neo4j, Vector Search, RAG and MLflow then build on the same governed outputs.
@@ -99,10 +143,6 @@ Typical execution path after review:
 The product reduces discovery, dependency analysis and migration planning effort. It does not remove the engineering work needed to build the approved target implementation.
 
 New assessment costs are usually limited to Databricks job compute, Databricks Vector Search when semantic search is enabled, optional Foundation Model calls for generated RAG answers, optional Neo4j AuraDB for graph exploration and small metadata storage. Existing ADF, Synapse, SQL Server and data lake costs normally remain outside the product cost model unless live federation or connector-based ingestion is activated.
-
-## License
-
-Licensed under the MIT License. See `LICENSE`.
 
 Price with current vendor calculators before each customer run. Use retrieval-only RAG while tuning metadata and reserve Foundation Model generation for final reviews, screenshots and demos.
 
@@ -533,3 +573,11 @@ Read these in order:
 - `CHANGELOG.md`
 
 Vector Search, embeddings, RAG, MLflow tracking, GenAI tracing and model or agent evaluation are full-solution layers that build on the trusted Databricks assessment outputs.
+
+## Security
+
+Never commit real credentials, connection strings or customer metadata. Sample files use placeholders and managed identity. To report a vulnerability or an exposed secret, see [`SECURITY.md`](SECURITY.md).
+
+## License
+
+Licensed under the MIT License. See [`LICENSE`](LICENSE).
